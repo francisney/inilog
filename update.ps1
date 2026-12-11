@@ -82,7 +82,7 @@ function Initialize-InilogState {
     param([string]$DownloadDirectory)
 
     $script:InilogState = [PSCustomObject]@{
-        Version = '2.0.4'
+        Version = '2.0.5'
         DownloadDirectory = $DownloadDirectory
         PublicIP = ('Indispon' + [char]0x00ED + 'vel')
         Provider = ('Indispon' + [char]0x00ED + 'vel')
@@ -117,15 +117,15 @@ function Show-InilogHeader {
     try { Clear-Host } catch {}
 
     $width = Get-InilogConsoleWidth
-    Write-InilogRule '='
-    Write-Host ' INILOG' -NoNewline -ForegroundColor Cyan
-    Write-Host '  |  PAINEL DE SUPORTE' -NoNewline -ForegroundColor White
+    Write-InilogRule
+    Write-Host ' INILOG ' -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+    Write-Host '  SUPPORT STUDIO' -NoNewline -ForegroundColor White
     Write-Host ('  v{0}' -f $script:InilogState.Version) -ForegroundColor DarkGray
 
     $mode = ('Usu' + [char]0x00E1 + 'rio padr' + [char]0x00E3 + 'o')
     if ($script:InilogState.IsAdministrator) { $mode = 'Administrador' }
     Write-Host (' {0}  |  {1}' -f (Get-Date -Format 'dd/MM/yyyy HH:mm'), $mode) -ForegroundColor DarkGray
-    Write-InilogRule '='
+    Write-InilogRule
 
     $networkLine = ' IP: {0}  |  {1}' -f $script:InilogState.PublicIP, $script:InilogState.Provider
     Write-Host (Get-InilogFitText $networkLine $width) -ForegroundColor Gray
@@ -484,9 +484,9 @@ function Write-InilogMenuCell {
 
     $labelWidth = [Math]::Max(1, $Width - 7)
     $label = Get-InilogFitText $Action.Label $labelWidth
-    Write-Host '  [' -NoNewline -ForegroundColor DarkGray
-    Write-Host ($Action.Id.ToString('00')) -NoNewline -ForegroundColor Green
-    Write-Host '] ' -NoNewline -ForegroundColor DarkGray
+    Write-Host '  ' -NoNewline
+    Write-Host (' {0} ' -f $Action.Id.ToString('00')) -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+    Write-Host ' ' -NoNewline
     Write-Host ($label.PadRight($labelWidth)) -NoNewline -ForegroundColor White
 }
 
@@ -509,7 +509,8 @@ function Show-InilogMenu {
         $group = @($items | Where-Object { $_.Category -eq $category } | Sort-Object Id)
         if ($group.Count -eq 0) { continue }
         Write-Host ''
-        Write-Host (' {0}' -f $category.ToUpperInvariant()) -ForegroundColor Cyan
+        Write-Host (' {0} ' -f $category.ToUpperInvariant()) -ForegroundColor Black -BackgroundColor Cyan
+        Write-Host (' ' + ('-' * [Math]::Min(32, $width - 1))) -ForegroundColor DarkCyan
 
         $step = 1
         if ($twoColumns) { $step = 2 }
@@ -587,7 +588,7 @@ function Start-InilogConsole {
     try {
         [Net.ServicePointManager]::SecurityProtocol =
             [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $Host.UI.RawUI.WindowTitle = 'INILOG | Painel de suporte'
+        $Host.UI.RawUI.WindowTitle = 'INILOG | Support Studio'
     } catch {}
 
     if (-not (Show-InilogLogin)) { return }
@@ -644,6 +645,8 @@ function Start-InilogConsole {
         }
 
         Write-Host ''
+        Write-InilogRule
+        Write-Host (' INILOG / {0}' -f $script:InilogActionMap[$selectedId].Label) -ForegroundColor Cyan
         $result = Invoke-InilogAction -Action $script:InilogActionMap[$selectedId]
         if ($result.Success) {
             Write-InilogStatus $result.Message 'Success'
