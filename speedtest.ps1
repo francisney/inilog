@@ -152,6 +152,10 @@ function Remove-Files {
 
 # Main Script
 try {
+    Write-Host ""
+    Write-Host " INILOG " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+    Write-Host "  |  SPEEDTEST / OOKLA" -ForegroundColor Cyan
+    Write-Host ("-" * 48) -ForegroundColor DarkCyan
     $tempFolder = $env:TEMP
     $zipFilePath = Join-Path $tempFolder "speedtest-win64.zip"
     $extractFolderPath = Join-Path $tempFolder "speedtest-win64"
@@ -159,20 +163,20 @@ try {
     Remove-Files -zipPath $zipFilePath -folderPath $extractFolderPath
 
     $downloadLink = Get-SpeedTestDownloadLink
-    Write-Output "Downloading SpeedTest CLI..."
+    Write-Output "[1/4] Baixando Speedtest CLI..."
     Download-SpeedTestZip -downloadLink $downloadLink -destination $zipFilePath
 
-    Write-Output "Extracting Zip File..."
+    Write-Output "[2/4] Preparando arquivos..."
     Extract-Zip -zipPath $zipFilePath -destination $extractFolderPath
 
     $executablePath = Join-Path $extractFolderPath "speedtest.exe"
-    Write-Output "Running SpeedTest..."
+    Write-Output "[3/4] Medindo a conexao..."
     Run-SpeedTest -executablePath $executablePath -arguments $ScriptArgs
 
-    Write-Output "Cleaning up..."
+    Write-Output "[4/4] Limpando temporarios..."
     Remove-Files -zipPath $zipFilePath -folderPath $extractFolderPath
 
-    Write-Output "Done."
+    Write-Output "[OK] Teste concluido."
 } catch {
     Write-Error "An error occurred: $_"
 }
