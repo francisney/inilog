@@ -23,12 +23,13 @@ function ConvertTo-PlainText([System.Security.SecureString]$secureString) {
 
 $Nzivkqavmg = (Get-Date).ToString("ddMMyyyy")
 
-Write-Host "======================" -ForegroundColor Cyan
-Write-Host "     INILOG - Administration Tool  " -ForegroundColor Yellow
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
+Write-Host " INILOG " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  |  REDE | MUDAR INTERNET" -ForegroundColor Cyan
 
-Write-Host "======================" -ForegroundColor Cyan
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
 
-if ((ConvertTo-PlainText (Read-Host -Prompt "E agora?" -AsSecureString)) -ne $Nzivkqavmg) {
+if ((ConvertTo-PlainText (Read-Host -Prompt "Codigo de acesso" -AsSecureString)) -ne $Nzivkqavmg) {
     Write-Host @"
        _____
      /      \
@@ -47,7 +48,7 @@ if ((ConvertTo-PlainText (Read-Host -Prompt "E agora?" -AsSecureString)) -ne $Nz
 }
 Clear-Host
 
-Write-Host ":)"
+Write-Host "[OK] Acesso autorizado" -ForegroundColor Green
 
 
 
@@ -74,24 +75,31 @@ $operadora2 = @{
     DNS2     = "1.1.1.1"
 }
 
-Write-Host "======================" -ForegroundColor Cyan
-Write-Host "     Mudar de Internet  " -ForegroundColor Yellow
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
+Write-Host " INILOG " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  |  CENTRAL DE CONEXOES" -ForegroundColor Cyan
 
-Write-Host "======================" -ForegroundColor Cyan
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
 
 Write-Host "Selecione a rede para se conectar:" -ForegroundColor Gray
 Write-Host ""
-Write-Host "1. Conectar na rede da [$($operadora1.Nome)]" -ForegroundColor Cyan
-Write-Host "2. Conectar na rede da [$($operadora2.Nome)]" -ForegroundColor Cyan
+Write-Host " 01 " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  Conectar na rede da [$($operadora1.Nome)]" -ForegroundColor Cyan
+Write-Host " 02 " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  Conectar na rede da [$($operadora2.Nome)]" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "3. Configurar automaticamente [DHCP]" -ForegroundColor Cyan
+Write-Host " 03 " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  Configurar automaticamente [DHCP]" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "======================" -ForegroundColor Cyan
-Write-Host "4. Ver em qual rede de internet esta conectado" -ForegroundColor Cyan
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
+Write-Host " 04 " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  Ver em qual rede de internet esta conectado" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "5. Testar Internet" -ForegroundColor Cyan
+Write-Host " 05 " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  Testar Internet" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "0. Sair [EXIT]" -ForegroundColor Cyan
+Write-Host " 00 " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  Sair [EXIT]" -ForegroundColor Cyan
 Exibir-Linha
 
 Write-Host "ALERTA: Certifique-se de deixar todos os computadores na mesma rede." -ForegroundColor Red
@@ -110,7 +118,7 @@ switch ($opcao) {
             Write-Host "Para mais ajuda, visite: https://inilog.com/hesk" -ForegroundColor Gray
         }
         catch {
-            Write-Host "Erro ao conectar à rede $($operadora1.Nome). Detalhes do erro: $_" -ForegroundColor DarkRed
+            Write-Host "Erro ao conectar à rede $($operadora1.Nome). Detalhes do erro: $_" -ForegroundColor Red
         }
         Read-Host "Pressione [Enter] para sair"
     }
@@ -123,7 +131,7 @@ switch ($opcao) {
             Write-Host "Para mais ajuda, visite: https://inilog.com/hesk" -ForegroundColor Gray
         }
         catch {
-            Write-Host "Erro ao conectar à rede $($operadora2.Nome). Detalhes do erro: $_" -ForegroundColor DarkRed
+            Write-Host "Erro ao conectar à rede $($operadora2.Nome). Detalhes do erro: $_" -ForegroundColor Red
         }
         Read-Host "Pressione [Enter] para sair"
     }
@@ -159,7 +167,7 @@ Write-Host "Link atual: $provider"
         exit
     }
     default {
-        Write-Host "Opção invalida. Por favor, tente novamente." -ForegroundColor DarkRed
+        Write-Host "Opção invalida. Por favor, tente novamente." -ForegroundColor Red
         Read-Host "Pressione [Enter] para continuar"
         exit
     }
