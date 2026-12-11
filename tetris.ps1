@@ -12,11 +12,12 @@ $CenterY = [float]($Height / 2)
 $ClockRadius = 255.0
 
 $Form = [Form]@{
-    Text            = 'www.inilog.com'
+    Text            = 'INILOG | Clock Studio'
     ClientSize      = [Size]::new($Width, $Height)
     BackColor       = [Color]::FromArgb(8, 10, 16)
     FormBorderStyle = [FormBorderStyle]::FixedSingle
     MaximizeBox     = $false
+    Font            = [Font]::new('Segoe UI', 10.0)
     StartPosition   = 'CenterScreen'
 }
 
