@@ -453,6 +453,7 @@ function Get-InilogActions {
         New-InilogAction -Id 19 -Category $system -Label 'WinToHDD' -Kind Links -Uri 'https://www.inilog.com/suporte/628/files/WINTOHD_Hasleo.zip'
         New-InilogAction -Id 20 -Category $system -Label 'Inilog Cloud' -Kind Download -Uri 'https://inilog.com/suporte/628/files/Inilog_Cloud.exe' -FileName 'Inilog_Cloud.exe'
         New-InilogAction -Id 22 -Category $diagnostics -Label 'Teste de velocidade' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/inilog/refs/heads/main/speedtest.ps1' -FileName 'Scripts\speedtest.ps1'
+        New-InilogAction -Id 24 -Category $system -Label 'Autologon64 - Microsoft Sysinternals' -Kind Download -Uri 'https://live.sysinternals.com/Autologon64.exe' -FileName 'Autologon64.exe'
         New-InilogAction -Id 25 -Category $system -Label 'WinUtil' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/winutil/refs/heads/main/windev.ps1' -FileName 'Scripts\windev.ps1'
         New-InilogAction -Id 27 -Category $diagnostics -Label 'MudaLink / Fake Failover' -Kind Download -Uri 'https://inilog.com/suporte/628/files/MudaLink.exe' -FileName 'MudaLink.exe'
         New-InilogAction -Id 29 -Category $support -Label 'Web Control / InilogWeb' -Kind Download -Uri 'https://inilog.com/suporte/628/files/InilogWeb.exe' -FileName 'InilogWeb.exe'
