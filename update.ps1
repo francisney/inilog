@@ -119,7 +119,7 @@ function Show-InilogHeader {
     $width = Get-InilogConsoleWidth
     Write-InilogRule
     Write-Host ' INILOG ' -NoNewline -ForegroundColor Black -BackgroundColor Cyan
-    Write-Host '  SUPPORT STUDIO' -NoNewline -ForegroundColor White
+    Write-Host '  PAINEL DE SUPORTE' -NoNewline -ForegroundColor White
     Write-Host ('  v{0}' -f $script:InilogState.Version) -ForegroundColor DarkGray
 
     $mode = ('Usu' + [char]0x00E1 + 'rio padr' + [char]0x00E3 + 'o')
@@ -588,7 +588,7 @@ function Start-InilogConsole {
     try {
         [Net.ServicePointManager]::SecurityProtocol =
             [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $Host.UI.RawUI.WindowTitle = 'INILOG | Support Studio'
+        $Host.UI.RawUI.WindowTitle = 'INILOG | Painel de suporte'
     } catch {}
 
     if (-not (Show-InilogLogin)) { return }
