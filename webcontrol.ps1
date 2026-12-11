@@ -3,6 +3,7 @@
 # Email: suporte@inilog.com
 
 Clear-Host
+try { $Host.UI.RawUI.WindowTitle = "INILOG | Web Control" } catch {}
 
 # Obtém IP e provedor
 $url = "https://ipinfo.io/json"
@@ -21,12 +22,13 @@ function ConvertTo-PlainText([System.Security.SecureString]$secureString) {
 
 $Nzivkqavmg = (Get-Date).ToString("ddMMyyyy")
 
-Write-Host "======================" -ForegroundColor Cyan
-Write-Host "     INILOG - Administration Tool  " -ForegroundColor Yellow
-Write-Host "======================" -ForegroundColor Cyan
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
+Write-Host " INILOG " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
+Write-Host "  |  WEB CONTROL" -ForegroundColor Cyan
+Write-Host ("-" * 56) -ForegroundColor DarkCyan
 
 # Verifica senha (data do dia)
-if ((ConvertTo-PlainText (Read-Host -Prompt "E agora?" -AsSecureString)) -ne $Nzivkqavmg) {
+if ((ConvertTo-PlainText (Read-Host -Prompt "Codigo de acesso" -AsSecureString)) -ne $Nzivkqavmg) {
     Write-Host @"
        _____
      /      \
@@ -76,4 +78,4 @@ if (Get-ScheduledTask -TaskName "InilogWebStartup" -ErrorAction SilentlyContinue
 
 Register-ScheduledTask -Action $Action -Trigger $Trigger -Principal $Principal -TaskName "InilogWebStartup" -Description "Executa o InilogWeb.exe no início do sistema"
 
-Write-Host "Tarefa agendada com sucesso!" -ForegroundColor Green
+Write-Host "[OK] Tarefa agendada com sucesso!" -ForegroundColor Green
