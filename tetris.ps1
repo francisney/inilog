@@ -12,7 +12,7 @@ $CenterY = [float]($Height / 2)
 $ClockRadius = 255.0
 
 $Form = [Form]@{
-    Text            = 'INILOG | Clock Studio'
+    Text            = 'INILOG | Relogio'
     ClientSize      = [Size]::new($Width, $Height)
     BackColor       = [Color]::FromArgb(8, 10, 16)
     FormBorderStyle = [FormBorderStyle]::FixedSingle
