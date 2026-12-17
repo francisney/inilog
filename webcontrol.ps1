@@ -17,7 +17,12 @@ Write-Host "$provider"
 # Função para converter SecureString para texto
 function ConvertTo-PlainText([System.Security.SecureString]$secureString) {
     $ptr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureString)
-    [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    try {
+        return [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    } finally {
+        [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+        $secureString.Dispose()
+    }
 }
 
 $Nzivkqavmg = (Get-Date).ToString("ddMMyyyy")

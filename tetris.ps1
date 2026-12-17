@@ -240,11 +240,11 @@ $Timer.Add_Tick({
     $Form.Invalidate()
 })
 
-$Form.Add_FormClosing({
+try {
+    $Timer.Start()
+    [void]$Form.ShowDialog()
+} finally {
     $Timer.Stop()
     $Timer.Dispose()
-})
-
-$Timer.Start()
-[void]$Form.ShowDialog()
-$Form.Dispose()
+    $Form.Dispose()
+}

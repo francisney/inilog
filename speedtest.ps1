@@ -127,40 +127,18 @@ function Run-SpeedTest {
 }
 
 
-# Cleanup
-function Remove-File {
-    param (
-        [string]$Path
-    )
-    try {
-        if (Test-Path -Path $Path) {
-            Remove-Item -Path $Path -Recurse -ErrorAction Stop
-        }
-    } catch {
-        Write-Debug "Unable to remove item: $_"
-    }
-}
-
-function Remove-Files {
-    param(
-        [string]$zipPath,
-        [string]$folderPath
-    )
-    Remove-File -Path $zipPath
-    Remove-File -Path $folderPath
-}
-
 # Main Script
+$inilogSpeedDir = $null
 try {
     Write-Host ""
     Write-Host " INILOG " -NoNewline -ForegroundColor Black -BackgroundColor Cyan
     Write-Host "  |  SPEEDTEST / OOKLA" -ForegroundColor Cyan
     Write-Host ("-" * 48) -ForegroundColor DarkCyan
-    $tempFolder = $env:TEMP
+    $tempFolder = Join-Path $env:TEMP ('inilog-speed-' + [guid]::NewGuid().ToString('N'))
+    $inilogSpeedDir = New-Item -Path $tempFolder -ItemType Directory -ErrorAction Stop
     $zipFilePath = Join-Path $tempFolder "speedtest-win64.zip"
     $extractFolderPath = Join-Path $tempFolder "speedtest-win64"
 
-    Remove-Files -zipPath $zipFilePath -folderPath $extractFolderPath
 
     $downloadLink = Get-SpeedTestDownloadLink
     Write-Output "[1/4] Baixando Speedtest CLI..."
@@ -173,10 +151,12 @@ try {
     Write-Output "[3/4] Medindo a conexao..."
     Run-SpeedTest -executablePath $executablePath -arguments $ScriptArgs
 
-    Write-Output "[4/4] Limpando temporarios..."
-    Remove-Files -zipPath $zipFilePath -folderPath $extractFolderPath
-
-    Write-Output "[OK] Teste concluido."
+    Write-Output "[4/4] Teste concluido."
 } catch {
-    Write-Error "An error occurred: $_"
+    Write-Error "Erro no teste: $_"
+} finally {
+    if ($inilogSpeedDir) {
+        try { Remove-Item -LiteralPath $inilogSpeedDir.FullName -Recurse -Force -ErrorAction Stop }
+        catch { Write-Warning "Falha ao limpar temporarios: $_" }
+    }
 }

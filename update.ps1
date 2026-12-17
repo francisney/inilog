@@ -605,7 +605,10 @@ function Start-InilogConsole {
         if (-not $choiceText) { continue }
         $commandName = $choiceText.ToUpperInvariant()
 
-        if ($commandName -eq '0') { break }
+        if ($commandName -eq '0') {
+            if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected) { Clear-Host }
+            break
+        }
         if ($commandName -eq 'B') {
             $filterText = Read-Host ('Buscar por nome ou n' + [char]0x00FA + 'mero (Enter mostra tudo)')
             $script:InilogState.Filter = [string]$filterText

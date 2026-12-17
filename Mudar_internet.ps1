@@ -18,7 +18,12 @@ Write-Host "$provider"
 
 function ConvertTo-PlainText([System.Security.SecureString]$secureString) {
     $ptr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureString)
-    [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    try {
+        return [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    } finally {
+        [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+        $secureString.Dispose()
+    }
 }
 
 $Nzivkqavmg = (Get-Date).ToString("ddMMyyyy")
@@ -164,11 +169,14 @@ Write-Host "Link atual: $provider"
     
     0 {
         Write-Host "Saindo do programa..." -ForegroundColor Gray
-        exit
+        if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected) { Clear-Host }
+        return
     }
     default {
         Write-Host "Opção invalida. Por favor, tente novamente." -ForegroundColor Red
         Read-Host "Pressione [Enter] para continuar"
-        exit
+        if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected) { Clear-Host }
+        return
     }
 }
+if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected) { Clear-Host }
