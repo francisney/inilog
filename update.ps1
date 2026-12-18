@@ -82,7 +82,7 @@ function Initialize-InilogState {
     param([string]$DownloadDirectory)
 
     $script:InilogState = [PSCustomObject]@{
-        Version = '2.1.0'
+        Version = '2.1.1'
         DownloadDirectory = $DownloadDirectory
         PublicIP = ('Indispon' + [char]0x00ED + 'vel')
         Provider = ('Indispon' + [char]0x00ED + 'vel')
@@ -232,7 +232,7 @@ function Save-InilogFile {
         Write-InilogStatus ('Baixando {0}...' -f $Description)
 
         $request = [Net.HttpWebRequest]::Create($address)
-        $request.UserAgent = 'INILOG-Suporte/2.1.0'
+        $request.UserAgent = 'INILOG-Suporte/2.1.1'
         $request.Timeout = 60000
         $request.ReadWriteTimeout = 90000
         $request.AllowAutoRedirect = $true
@@ -359,12 +359,16 @@ function Get-InilogPowerShellPath {
 function Invoke-InilogRemoteScript {
     param([string]$Uri, [string]$Description, [string]$FileName)
 
-    $destination = Join-Path $script:InilogState.DownloadDirectory $FileName
-    $download = Save-InilogFile -Uri $Uri -Destination $destination -Description $Description
-    if (-not $download.Success) { return $download }
-
-    $process = $null
+    $process = $workDir = $destination = $null
     try {
+        $leaf = [IO.Path]::GetFileName($FileName)
+        if ($leaf -notmatch '^[a-zA-Z0-9_-]+[.]ps1$') { throw 'Nome de script invalido.' }
+        $folder = Join-Path ([IO.Path]::GetTempPath()) ('INILOG-' + [Guid]::NewGuid().ToString('N'))
+        $workDir = New-Item -ItemType Directory -Path $folder -ErrorAction Stop
+        $destination = Join-Path $workDir.FullName $leaf
+        $download = Save-InilogFile -Uri $Uri -Destination $destination -Description $Description
+        if (-not $download.Success) { return $download }
+
         $tokens = $null
         $parseErrors = $null
         [void][Management.Automation.Language.Parser]::ParseFile($destination, [ref]$tokens, [ref]$parseErrors)
@@ -391,11 +395,19 @@ function Invoke-InilogRemoteScript {
         if ($process.ExitCode -ne 0) {
             throw (('A ferramenta encerrou com o c' + [char]0x00F3 + 'digo {0}.') -f $process.ExitCode)
         }
-        return (New-InilogResult $true ('{0} finalizado.' -f $Description) $destination)
+        return (New-InilogResult $true ('{0} finalizado.' -f $Description))
     } catch {
         return (New-InilogResult $false ('Falha ao executar {0}: {1}' -f $Description, $_.Exception.Message))
     } finally {
         if ($process) { $process.Dispose() }
+        if ($workDir) {
+            try {
+                if ($destination) { [IO.File]::Delete($destination) }
+                [IO.Directory]::Delete($workDir.FullName, $false)
+            } catch {
+                Write-Warning ("Nao foi possivel liberar o temporario em {0}: {1}" -f $workDir.FullName,$_.Exception.Message)
+            }
+        }
     }
 }
 
@@ -426,7 +438,7 @@ function Show-InilogLogin {
         $game = @{
             Uri = 'https://raw.githubusercontent.com/francisney/inilog/refs/heads/main/tetris.ps1'
             Description = 'Tetris'
-            FileName = 'Scripts\tetris.ps1'
+            FileName = 'tetris.ps1'
         }
         [void](Invoke-InilogRemoteScript @game)
         return $false
@@ -478,18 +490,18 @@ function Get-InilogActions {
         New-InilogAction -Id 6 -Category $support -Label 'Driver Zebra ZD220/ZD230' -Kind Download -Uri 'https://inilog.com/suporte/628/files/driver-zebra-zd220-e-zd230.zip' -FileName 'driver-zebra-zd220-e-zd230.zip'
         New-InilogAction -Id 7 -Category $support -Label 'Driver MP-4200' -Kind Download -Uri 'https://www.inilog.com/suporte/628/files/MP-4200.zip' -FileName 'MP-4200.zip'
         New-InilogAction -Id 8 -Category $diagnostics -Label 'Advanced IP Scanner' -Kind Download -Uri 'https://download.advanced-ip-scanner.com/download/files/Advanced_IP_Scanner_2.5.4594.1.exe' -FileName 'Advanced_IP_Scanner.exe'
-        New-InilogAction -Id 9 -Category 'Reservado' -Label ('Ativa' + [char]0x00E7 + [char]0x00E3 + 'o Windows/Office') -Kind Script -Uri 'https://get.activated.win/' -FileName 'Scripts\reservado-09.ps1' -Hidden
+        New-InilogAction -Id 9 -Category 'Reservado' -Label ('Ativa' + [char]0x00E7 + [char]0x00E3 + 'o Windows/Office') -Kind Script -Uri 'https://get.activated.win/' -FileName 'reservado-09.ps1' -Hidden
         New-InilogAction -Id 10 -Category $diagnostics -Label 'CrystalDiskInfo 9.9.5 Portable' -Kind Download -Uri 'https://inilog.com/suporte/628/files/CrystalDiskInfo9_9_5.zip' -FileName 'CrystalDiskInfo.zip'
-        New-InilogAction -Id 14 -Category 'Reservado' -Label ('Servi' + [char]0x00E7 + 'o espec' + [char]0x00ED + 'fico 628') -Kind Script -Uri 'https://inilog.com/suporte/628/files/628.ps1' -FileName 'Scripts\628.ps1' -Hidden
+        New-InilogAction -Id 14 -Category 'Reservado' -Label ('Servi' + [char]0x00E7 + 'o espec' + [char]0x00ED + 'fico 628') -Kind Script -Uri 'https://inilog.com/suporte/628/files/628.ps1' -FileName '628.ps1' -Hidden
         New-InilogAction -Id 15 -Category $system -Label 'Optimizer 17.5' -Kind Download -Uri 'https://github.com/hellzerg/optimizer/releases/download/17.5/Optimizer.exe' -FileName 'Optimizer.exe'
         New-InilogAction -Id 16 -Category $diagnostics -Label 'WinMTR' -Kind Download -Uri 'https://www.inilog.com/suporte/628/files/WinMTR.exe' -FileName 'WinMTR.exe'
         New-InilogAction -Id 17 -Category $diagnostics -Label 'CPU-Z 3.02.1' -Kind Download -Uri 'https://download.cpuid.com/cpu-z/cpu-z_3.02.1-en.zip' -FileName 'cpu-z.zip'
         New-InilogAction -Id 18 -Category $system -Label 'MiniTool Partition Wizard' -Kind Links -Uri 'https://cdn2.minitool.com/?p=pw&e=pw-free'
         New-InilogAction -Id 19 -Category $system -Label 'WinToHDD Free' -Kind Download -Uri 'https://www.easyuefi.com/wintohdd/downloads/WinToHDD_Free.exe' -FileName 'WinToHDD_Free.exe'
         New-InilogAction -Id 20 -Category $system -Label 'Inilog Cloud' -Kind Download -Uri 'https://inilog.com/suporte/628/files/Inilog_Cloud.exe' -FileName 'Inilog_Cloud.exe'
-        New-InilogAction -Id 22 -Category $diagnostics -Label 'Teste de velocidade' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/inilog/refs/heads/main/speedtest.ps1' -FileName 'Scripts\speedtest.ps1'
+        New-InilogAction -Id 22 -Category $diagnostics -Label 'Teste de velocidade' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/inilog/refs/heads/main/speedtest.ps1' -FileName 'speedtest.ps1'
         New-InilogAction -Id 24 -Category $system -Label 'Autologon64 - Microsoft Sysinternals' -Kind Download -Uri 'https://live.sysinternals.com/Autologon64.exe' -FileName 'Autologon64.exe'
-        New-InilogAction -Id 25 -Category $system -Label 'WinUtil' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/winutil/refs/heads/main/windev.ps1' -FileName 'Scripts\windev.ps1'
+        New-InilogAction -Id 25 -Category $system -Label 'WinUtil' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/winutil/refs/heads/main/windev.ps1' -FileName 'windev.ps1'
         New-InilogAction -Id 27 -Category $diagnostics -Label 'MudaLink / Fake Failover' -Kind Download -Uri 'https://inilog.com/suporte/628/files/MudaLink.exe' -FileName 'MudaLink.exe'
         New-InilogAction -Id 29 -Category $support -Label 'Web Control / InilogWeb' -Kind Download -Uri 'https://inilog.com/suporte/628/files/InilogWeb.exe' -FileName 'InilogWeb.exe'
         New-InilogAction -Id 30 -Category $diagnostics -Label 'HWiNFO64 8.60' -Kind Download -Uri 'https://www.sac.sk/download/utildiag/hwi_860.zip' -FileName 'HWiNFO64.exe'
