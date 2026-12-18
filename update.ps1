@@ -82,7 +82,7 @@ function Initialize-InilogState {
     param([string]$DownloadDirectory)
 
     $script:InilogState = [PSCustomObject]@{
-        Version = '2.0.5'
+        Version = '2.1.0'
         DownloadDirectory = $DownloadDirectory
         PublicIP = ('Indispon' + [char]0x00ED + 'vel')
         Provider = ('Indispon' + [char]0x00ED + 'vel')
@@ -196,6 +196,12 @@ function Test-InilogDownloadedFile {
     }
 }
 
+function Confirm-InilogPackage {
+    param([string]$Path, [string]$Expected)
+    $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ($actual -ne $Expected) { throw 'SHA-256 divergente. Pacote descartado. Verifique a versao oficial.' }
+}
+
 function Save-InilogFile {
     param(
         [Parameter(Mandatory = $true)][string]$Uri,
@@ -208,6 +214,7 @@ function Save-InilogFile {
     $sourceStream = $null
     $fileStream = $null
     $activity = 'INILOG | ' + $Description
+    $extracted = $null
 
     try {
         $address = [Uri]$Uri
@@ -225,9 +232,9 @@ function Save-InilogFile {
         Write-InilogStatus ('Baixando {0}...' -f $Description)
 
         $request = [Net.HttpWebRequest]::Create($address)
-        $request.UserAgent = 'INILOG-Suporte/2.0.4'
-        $request.Timeout = 30000
-        $request.ReadWriteTimeout = 30000
+        $request.UserAgent = 'INILOG-Suporte/2.1.0'
+        $request.Timeout = 60000
+        $request.ReadWriteTimeout = 90000
         $request.AllowAutoRedirect = $true
         $response = $request.GetResponse()
         $total = [long]$response.ContentLength
@@ -264,8 +271,35 @@ function Save-InilogFile {
             throw 'O download terminou antes de receber todos os dados.'
         }
 
+        # Versoes fixas: conferir antes de substituir uma copia local.
+        switch ([IO.Path]::GetFileName($Destination)) {
+            'cpu-z.zip' { Confirm-InilogPackage $temporary 'eed42dab7b8bd8a9b27ab7aedf4ab14d313bd6c9bbeed370b2eb0555b34faf18' }
+            'Optimizer.exe' { Confirm-InilogPackage $temporary 'b876b0134e92cfc012638c344333901ff732501470bf732179401ba141e0d315' }
+            'CrystalDiskInfo.zip' { Confirm-InilogPackage $temporary '1a4cb60b54f721acd878046fd248e911718662450ec843c717d2608a7b5ce4d7' }
+            'HWiNFO64.exe' {
+                Confirm-InilogPackage $temporary '0f7726ee30f6b040cc13aa9de5a19619545a00dd7515fc17ebea9f9f2996e83c'
+                Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+                $archive = [IO.Compression.ZipFile]::OpenRead($temporary)
+                try {
+                    $entry = $archive.GetEntry('HWiNFO64.exe')
+                    if (-not $entry) { throw 'HWiNFO64.exe ausente no ZIP.' }
+                    $extracted = $temporary + '.exe'
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $extracted)
+                } finally { $archive.Dispose() }
+                Confirm-InilogPackage $extracted '670a7f202ec2086b34e46e9c11d8a00643a44e2f6cff314b13016828fc9efb3f'
+                Remove-Item -LiteralPath $temporary -Force -ErrorAction Stop
+                $temporary = $extracted
+                $extracted = $null
+            }
+        }
         Test-InilogDownloadedFile -Path $temporary -Destination $Destination -ContentType $contentType
-        Move-Item -LiteralPath $temporary -Destination $Destination -Force -ErrorAction Stop
+        if (Test-Path -LiteralPath $Destination -PathType Leaf) {
+            $previous = $temporary + '.previous'
+            [IO.File]::Replace($temporary, $Destination, $previous)
+            Remove-Item -LiteralPath $previous -Force -ErrorAction Continue
+        } else {
+            [IO.File]::Move($temporary, $Destination)
+        }
         $temporary = $null
         return (New-InilogResult $true ('Arquivo salvo: {0}' -f $Destination) $Destination)
     } catch {
@@ -274,6 +308,7 @@ function Save-InilogFile {
         if ($fileStream) { $fileStream.Dispose() }
         if ($sourceStream) { $sourceStream.Dispose() }
         if ($response) { $response.Dispose() }
+        if ($extracted) { Remove-Item -LiteralPath $extracted -Force -ErrorAction SilentlyContinue }
         if ($temporary -and (Test-Path -LiteralPath $temporary)) {
             Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
         }
@@ -444,20 +479,20 @@ function Get-InilogActions {
         New-InilogAction -Id 7 -Category $support -Label 'Driver MP-4200' -Kind Download -Uri 'https://www.inilog.com/suporte/628/files/MP-4200.zip' -FileName 'MP-4200.zip'
         New-InilogAction -Id 8 -Category $diagnostics -Label 'Advanced IP Scanner' -Kind Download -Uri 'https://download.advanced-ip-scanner.com/download/files/Advanced_IP_Scanner_2.5.4594.1.exe' -FileName 'Advanced_IP_Scanner.exe'
         New-InilogAction -Id 9 -Category 'Reservado' -Label ('Ativa' + [char]0x00E7 + [char]0x00E3 + 'o Windows/Office') -Kind Script -Uri 'https://get.activated.win/' -FileName 'Scripts\reservado-09.ps1' -Hidden
-        New-InilogAction -Id 10 -Category $diagnostics -Label 'CrystalDiskInfo Portable' -Kind Download -Uri 'https://www.inilog.com/suporte/628/files/CrystalDiskInfoPortable.zip' -FileName 'CrystalDiskInfo.zip'
+        New-InilogAction -Id 10 -Category $diagnostics -Label 'CrystalDiskInfo 9.9.5 Portable' -Kind Download -Uri 'https://inilog.com/suporte/628/files/CrystalDiskInfo9_9_5.zip' -FileName 'CrystalDiskInfo.zip'
         New-InilogAction -Id 14 -Category 'Reservado' -Label ('Servi' + [char]0x00E7 + 'o espec' + [char]0x00ED + 'fico 628') -Kind Script -Uri 'https://inilog.com/suporte/628/files/628.ps1' -FileName 'Scripts\628.ps1' -Hidden
-        New-InilogAction -Id 15 -Category $system -Label 'Optimizer' -Kind Download -Uri 'https://github.com/hellzerg/optimizer/releases/download/17.1/Optimizer-17.1.exe' -FileName 'Optimizer.exe'
+        New-InilogAction -Id 15 -Category $system -Label 'Optimizer 17.5' -Kind Download -Uri 'https://github.com/hellzerg/optimizer/releases/download/17.5/Optimizer.exe' -FileName 'Optimizer.exe'
         New-InilogAction -Id 16 -Category $diagnostics -Label 'WinMTR' -Kind Download -Uri 'https://www.inilog.com/suporte/628/files/WinMTR.exe' -FileName 'WinMTR.exe'
-        New-InilogAction -Id 17 -Category $diagnostics -Label 'CPU-Z' -Kind Download -Uri 'https://download.cpuid.com/cpu-z/cpu-z_2.11-en.zip' -FileName 'cpu-z.zip'
+        New-InilogAction -Id 17 -Category $diagnostics -Label 'CPU-Z 3.02.1' -Kind Download -Uri 'https://download.cpuid.com/cpu-z/cpu-z_3.02.1-en.zip' -FileName 'cpu-z.zip'
         New-InilogAction -Id 18 -Category $system -Label 'MiniTool Partition Wizard' -Kind Links -Uri 'https://cdn2.minitool.com/?p=pw&e=pw-free'
-        New-InilogAction -Id 19 -Category $system -Label 'WinToHDD' -Kind Links -Uri 'https://www.inilog.com/suporte/628/files/WINTOHD_Hasleo.zip'
+        New-InilogAction -Id 19 -Category $system -Label 'WinToHDD Free' -Kind Download -Uri 'https://www.easyuefi.com/wintohdd/downloads/WinToHDD_Free.exe' -FileName 'WinToHDD_Free.exe'
         New-InilogAction -Id 20 -Category $system -Label 'Inilog Cloud' -Kind Download -Uri 'https://inilog.com/suporte/628/files/Inilog_Cloud.exe' -FileName 'Inilog_Cloud.exe'
         New-InilogAction -Id 22 -Category $diagnostics -Label 'Teste de velocidade' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/inilog/refs/heads/main/speedtest.ps1' -FileName 'Scripts\speedtest.ps1'
         New-InilogAction -Id 24 -Category $system -Label 'Autologon64 - Microsoft Sysinternals' -Kind Download -Uri 'https://live.sysinternals.com/Autologon64.exe' -FileName 'Autologon64.exe'
         New-InilogAction -Id 25 -Category $system -Label 'WinUtil' -Kind Script -Uri 'https://raw.githubusercontent.com/francisney/winutil/refs/heads/main/windev.ps1' -FileName 'Scripts\windev.ps1'
         New-InilogAction -Id 27 -Category $diagnostics -Label 'MudaLink / Fake Failover' -Kind Download -Uri 'https://inilog.com/suporte/628/files/MudaLink.exe' -FileName 'MudaLink.exe'
         New-InilogAction -Id 29 -Category $support -Label 'Web Control / InilogWeb' -Kind Download -Uri 'https://inilog.com/suporte/628/files/InilogWeb.exe' -FileName 'InilogWeb.exe'
-        New-InilogAction -Id 30 -Category $diagnostics -Label 'HWiNFO64' -Kind Download -Uri 'https://raw.githubusercontent.com/francisney/inilog/refs/heads/main/HWiNFO64.exe' -FileName 'HWiNFO64.exe'
+        New-InilogAction -Id 30 -Category $diagnostics -Label 'HWiNFO64 8.60' -Kind Download -Uri 'https://www.sac.sk/download/utildiag/hwi_860.zip' -FileName 'HWiNFO64.exe'
         New-InilogAction -Id 31 -Category $system -Label 'Snappy Driver Installer Origin' -Kind Links -Uri 'https://www.glenn.delahoy.com/snappy-driver-installer-origin/'
         New-InilogAction -Id 34 -Category $support -Label 'Auditoria INILOG' -Kind Download -Uri 'https://inilog.com/upload/INILOG_Auditoria.exe' -FileName 'Auditoria\INILOG_Downloader.exe' -Run
         New-InilogAction -Id 35 -Category $system -Label 'Ninite - Instalar programas' -Kind Links -Uri 'https://ninite.com/'
